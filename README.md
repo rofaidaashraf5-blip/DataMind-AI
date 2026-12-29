@@ -2,6 +2,8 @@
 
 **Upload a dataset. Ask a question in plain language. Watch an agent plan its work, run real analysis tools, chart what it found, review itself, and explain what to do next.**
 
+**Live demo:** <https://datamind-ai-8z09.onrender.com>. No install, works on a phone. It runs on Render's free tier, so after 15 minutes without traffic the instance sleeps and the next visit can take about a minute to wake.
+
 DataMind AI is not a dashboard and not a chatbot wrapper. The backend is a [LangGraph](https://langchain-ai.github.io/langgraph/) state machine that selects tools per request, executes them against the real uploaded data, records every tool call with its arguments, duration and output, and only then writes an answer — which a critic node checks against the tool output before it reaches you.
 
 ![Landing page](docs/screenshots/01-landing.png)
