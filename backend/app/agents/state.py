@@ -45,6 +45,9 @@ class AgentState(TypedDict, total=False):
     charts: list[dict[str, Any]]
     tables: list[dict[str, Any]]
     findings: list[dict[str, Any]]
+    report_pending: bool
+    report_done: bool
+    report_step: PlanStep
     limitations: list[str]
     critique: dict[str, Any]
     critique_rounds: int

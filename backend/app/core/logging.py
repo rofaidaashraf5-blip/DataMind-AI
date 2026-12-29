@@ -16,6 +16,10 @@ def configure_logging(level: str = "INFO") -> None:
     root = logging.getLogger()
     root.setLevel(level)
     root.addHandler(handler)
+    # Third-party request logs print the full URL, and provider URLs carry the API
+    # key in the query string. Keep them out of the log stream.
+    for noisy in ("httpx", "httpcore", "urllib3"):
+        logging.getLogger(noisy).setLevel(logging.WARNING)
     _CONFIGURED = True
 
 

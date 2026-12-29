@@ -187,7 +187,57 @@ def retrieval_node(state: AgentState) -> AgentState:
 
 
 def report_node(state: AgentState) -> AgentState:
-    return _run_current_step(state)
+    """Run a planned report step, or defer it until the findings exist.
+
+    The report is compiled from the findings, and findings only exist after the
+    synthesis node has run. A report step reached before that point is therefore
+    deferred to the post-critic report stage instead of writing a document with
+    an empty findings section.
+    """
+    findings = [f for f in state.get("findings", []) if f.get("kind") in ("finding", "insight", "summary")]
+    plan = state.get("plan", [])
+    idx = state.get("step_index", 0)
+    if not findings and idx < len(plan) and plan[idx].get("tool") == "generate_report":
+        return {**state, "step_index": idx + 1, "report_pending": True, "report_step": dict(plan[idx])}
+    new_state = _run_current_step(state)
+    return {**new_state, "report_pending": False, "report_done": True}
+
+
+def report_stage_node(state: AgentState) -> AgentState:
+    """Write the deferred report after synthesis and the critic pass.
+
+    By this point the findings, recommendations and limitations are in the state,
+    so the report is compiled from real content rather than from nothing.
+    """
+    step = state.get("report_step") or {"tool": "generate_report", "arguments": {}, "reason": "Compile the findings into a downloadable report."}
+    ctx = _ctx(state)
+    result = execute_tool("generate_report", step.get("arguments", {}), ctx)
+    results = list(state.get("tool_results", [])) + [result]
+    trace = list(state.get("trace", []))
+    trace.append(
+        _event(
+            state,
+            node="report",
+            tool="generate_report",
+            status=result.get("status", "error"),
+            duration_ms=result.get("duration_ms", 0.0),
+            summary=(result.get("summary") or result.get("error") or "")[:400],
+            reason=step.get("reason", ""),
+            error=result.get("error"),
+        )
+    )
+    limitations = list(state.get("limitations", []))
+    if result.get("status") != "ok" and result.get("error"):
+        limitations.append(f"Tool 'generate_report' failed: {result['error']}")
+    return {
+        **state,
+        "tool_results": results,
+        "trace": trace,
+        "limitations": list(dict.fromkeys(limitations)),
+        "report_pending": False,
+        "report_done": True,
+        **_merge_artifacts(state, ctx),
+    }
 
 
 # ------------------------------------------------------------------ synthesis
@@ -336,4 +386,7 @@ def route_after_critic(state: AgentState) -> str:
     if issues and rounds < 2 and not state.get("error"):
         # one corrective planning pass, then answer with the caveat attached
         return "supervisor"
+    if state.get("report_pending") and not state.get("report_done") and not state.get("error"):
+        # the plan asked for a report; write it now that the findings exist
+        return "report_stage"
     return "respond"

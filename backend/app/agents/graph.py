@@ -10,6 +10,7 @@ from .nodes import (
     make_plan_node,
     make_synthesis_node,
     report_node,
+    report_stage_node,
     respond_node,
     retrieval_node,
     route_after_critic,
@@ -47,6 +48,7 @@ def build_graph(provider: LLMProvider):
     for name, fn in SPECIALISTS.items():
         graph.add_node(name, fn)
     graph.add_node("synthesis", make_synthesis_node(provider))
+    graph.add_node("report_stage", report_stage_node)
     graph.add_node("critic", make_critic_node(provider))
     graph.add_node("respond", respond_node)
 
@@ -55,6 +57,7 @@ def build_graph(provider: LLMProvider):
     for name in SPECIALISTS:
         graph.add_conditional_edges(name, route_next_step, ROUTES)
     graph.add_edge("synthesis", "critic")
-    graph.add_conditional_edges("critic", route_after_critic, {"supervisor": "supervisor", "respond": "respond"})
+    graph.add_conditional_edges("critic", route_after_critic, {"supervisor": "supervisor", "report_stage": "report_stage", "respond": "respond"})
+    graph.add_edge("report_stage", "respond")
     graph.add_edge("respond", END)
     return graph.compile()

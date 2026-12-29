@@ -51,6 +51,22 @@ def test_report_generation_and_download(client, dataset_id):
     assert md.status_code == 200
 
 
+def test_report_contains_the_findings(client, dataset_id):
+    """The report is written after synthesis, so the downloaded files carry the
+    findings instead of an empty section and a header-only CSV."""
+    res = client.post("/api/agent/run", json={"request": "Analyze revenue by category and generate a report", "dataset_id": dataset_id})
+    assert res.status_code == 200, res.text
+    assert res.json()["findings"], "the run produced no findings"
+    report = client.get("/api/reports").json()["reports"][0]
+    csv = client.get(f"/api/reports/{report['id']}/download?format=csv").text
+    rows = [row for row in csv.splitlines() if row.strip()]
+    assert len(rows) > 1, "the report CSV has no findings rows"
+    md = client.get(f"/api/reports/{report['id']}/download?format=md").text
+    assert "## Key findings" in md
+    section = md.split("## Key findings", 1)[1].split("\n## ", 1)[0].strip()
+    assert section, "the report has an empty findings section"
+
+
 def test_session_isolation(client, dataset_id):
     res = client.get(f"/api/datasets/{dataset_id}", headers={"X-Session-Id": OTHER_SESSION})
     assert res.status_code == 404

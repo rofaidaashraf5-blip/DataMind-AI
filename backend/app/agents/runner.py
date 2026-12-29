@@ -53,6 +53,8 @@ def _initial_state(*, session_id: str, conversation_id: str, dataset_id: str | N
         charts=[],
         tables=[],
         findings=[],
+        report_pending=False,
+        report_done=False,
         limitations=[],
         critique={},
         critique_rounds=0,
