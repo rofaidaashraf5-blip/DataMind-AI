@@ -1,0 +1,18 @@
+import puppeteer from "puppeteer-core";
+const WEB = "http://127.0.0.1:3000";
+const OUT = "/workspace/datamind-ai/docs/screenshots";
+const SESSION = "shotsession0001";
+const conv = process.env.SHOT_CONV;
+const ds = { id: "eaebf66e311e7267b9c374111d403086", name: "Sales Performance (demo)", rows: 3183, is_demo: true };
+const b = await puppeteer.launch({ executablePath: "/usr/bin/google-chrome", headless: "new", args: ["--no-sandbox","--disable-dev-shm-usage","--disable-gpu","--js-flags=--max-old-space-size=512"] });
+const p = await b.newPage();
+await p.setViewport({ width: 1440, height: 1100 });
+await p.evaluateOnNewDocument((s, d) => { localStorage.setItem("datamind.session", s); localStorage.setItem("datamind.activeDataset", JSON.stringify(d)); }, SESSION, ds);
+await p.goto(`${WEB}/app/analyst?conversation=${conv}`, { waitUntil: "networkidle2", timeout: 45000 });
+await p.waitForFunction(() => document.body.innerText.toLowerCase().includes("all findings verified"), { timeout: 60000 });
+await new Promise(r => setTimeout(r, 2500));
+await p.evaluate(() => { const f = document.querySelector("figure"); if (f) f.scrollIntoView({ block: "center" }); });
+await new Promise(r => setTimeout(r, 2500));
+await p.screenshot({ path: `${OUT}/05-analyst.png` });
+console.log("charts shot ok");
+await b.close();

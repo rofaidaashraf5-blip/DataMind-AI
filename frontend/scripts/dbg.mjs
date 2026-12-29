@@ -1,0 +1,12 @@
+import puppeteer from "puppeteer-core";
+const b = await puppeteer.launch({ executablePath: "/usr/bin/google-chrome", headless: "new", args: ["--no-sandbox","--disable-dev-shm-usage","--disable-gpu"] });
+const p = await b.newPage();
+p.on("console", (m) => console.log("CONSOLE", m.type(), m.text().slice(0,300)));
+p.on("pageerror", (e) => console.log("PAGEERROR", String(e).slice(0,600)));
+p.on("requestfailed", (r) => console.log("REQFAIL", r.url(), r.failure()?.errorText));
+await p.setViewport({width:1440,height:960});
+await p.evaluateOnNewDocument((s, d) => { localStorage.setItem("datamind.session", s); localStorage.setItem("datamind.activeDataset", JSON.stringify(d)); }, "shotsession0001", { id: "eaebf66e311e7267b9c374111d403086", name: "Sales Performance (demo)", rows: 3183, is_demo: true });
+await p.goto("http://127.0.0.1:3000/app", { waitUntil: "networkidle2", timeout: 30000 }).catch((e)=>console.log("GOTO", e.message));
+await new Promise(r=>setTimeout(r,3000));
+console.log("TEXT:", (await p.evaluate(()=>document.body.innerText)).slice(0,700));
+await b.close();
