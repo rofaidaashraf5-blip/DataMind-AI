@@ -147,7 +147,7 @@ export default function OverviewPage() {
               <p className="label">Dataset profile</p>
               <h2 className="mt-1 font-display text-lg font-semibold text-slate-100">{active?.name}</h2>
             </div>
-            <Link href={`/app/datasets/${active?.id}`} className="text-xs text-indigo-300 hover:text-indigo-200">
+            <Link href={`/app/datasets/detail?id=${active?.id}`} className="text-xs text-indigo-300 hover:text-indigo-200">
               Open dataset workspace <ArrowUpRight className="inline h-3 w-3" />
             </Link>
           </div>

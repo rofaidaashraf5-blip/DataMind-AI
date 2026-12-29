@@ -38,7 +38,7 @@ export default function DatasetsPage() {
     try {
       const res = await api.uploadDataset(file);
       setActiveDataset({ id: res.dataset.id, name: res.dataset.name, rows: res.dataset.rows, is_demo: res.dataset.is_demo });
-      router.push(`/app/datasets/${res.dataset.id}`);
+      router.push(`/app/datasets/detail?id=${res.dataset.id}`);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Upload failed");
     } finally {
@@ -52,7 +52,7 @@ export default function DatasetsPage() {
     try {
       const res = await api.loadDemo();
       setActiveDataset({ id: res.dataset.id, name: res.dataset.name, rows: res.dataset.rows, is_demo: true });
-      router.push(`/app/datasets/${res.dataset.id}`);
+      router.push(`/app/datasets/detail?id=${res.dataset.id}`);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not load the demo dataset");
     } finally {
@@ -122,7 +122,7 @@ export default function DatasetsPage() {
                 </div>
               </div>
               <div className="mt-4 flex items-center justify-between">
-                <Link href={`/app/datasets/${d.id}`} className="text-xs text-indigo-300 hover:text-indigo-200">
+                <Link href={`/app/datasets/detail?id=${d.id}`} className="text-xs text-indigo-300 hover:text-indigo-200">
                   Open workspace →
                 </Link>
                 <button

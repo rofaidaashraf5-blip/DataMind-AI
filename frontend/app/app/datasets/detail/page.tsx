@@ -2,15 +2,17 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { useParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { Suspense } from "react";
 import { AlertTriangle, ArrowLeft, CheckCircle2, Columns3, Sparkles } from "lucide-react";
 import { api } from "@/lib/api";
 import { setActiveDataset } from "@/lib/active";
 import type { Dataset, Profile } from "@/lib/types";
 import { Badge, Stat } from "@/components/ui/Primitives";
 
-export default function DatasetDetailPage() {
-  const { id } = useParams<{ id: string }>();
+function DatasetDetailInner() {
+  const search = useSearchParams();
+  const id = search.get("id") ?? "";
   const [dataset, setDataset] = useState<Dataset | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [preview, setPreview] = useState<{ columns: string[]; rows: Record<string, unknown>[]; total_rows: number } | null>(null);
@@ -179,5 +181,13 @@ export default function DatasetDetailPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function DatasetDetailPage() {
+  return (
+    <Suspense fallback={<div className="glass h-64 skeleton" />}>
+      <DatasetDetailInner />
+    </Suspense>
   );
 }
