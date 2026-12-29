@@ -53,7 +53,50 @@ export const api = {
     ),
   reports: () => request<{ reports: ReportItem[] }>("/api/reports"),
   reportDownloadUrl: (id: string, format: string) => `/api/reports/${id}/download?format=${format}`,
+  downloadReport: async (id: string, format: string, fallbackName = "report") => {
+    // A plain link would be a browser navigation and could not send the session
+    // header, so the file is fetched with the header the rest of the app uses and
+    // saved from a blob under the filename the API returned.
+    const res = await fetch(api.reportDownloadUrl(id, format), {
+      headers: { "X-Session-Id": getSessionId() },
+      cache: "no-store",
+    });
+    if (!res.ok) {
+      let detail = res.statusText;
+      try {
+        const body = await res.json();
+        detail = body.detail || body.message || detail;
+      } catch {
+        /* keep status text */
+      }
+      throw new Error(typeof detail === "string" ? detail : JSON.stringify(detail));
+    }
+    const blob = await res.blob();
+    const filename = filenameFromDisposition(res.headers.get("Content-Disposition")) || `${fallbackName.replace(/[^\w.-]+/g, "_").slice(0, 60) || "report"}.${format}`;
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  },
 };
+
+function filenameFromDisposition(header: string | null): string | null {
+  if (!header) return null;
+  const encoded = /filename\*=UTF-8''([^;]+)/i.exec(header);
+  if (encoded) {
+    try {
+      return decodeURIComponent(encoded[1]);
+    } catch {
+      /* fall through to the plain form */
+    }
+  }
+  const plain = /filename="?([^";]+)"?/i.exec(header);
+  return plain ? plain[1] : null;
+}
 
 export async function runAgent(payload: { request: string; dataset_id?: string | null; conversation_id?: string | null }): Promise<AgentResult> {
   return request<AgentResult>("/api/agent/run", {

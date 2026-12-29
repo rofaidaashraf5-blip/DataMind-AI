@@ -9,6 +9,8 @@ import { Badge, EmptyState } from "@/components/ui/Primitives";
 export default function ReportsPage() {
   const [reports, setReports] = useState<ReportItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     api
@@ -17,6 +19,19 @@ export default function ReportsPage() {
       .catch(() => undefined)
       .finally(() => setLoading(false));
   }, []);
+
+  const download = async (report: ReportItem, format: string) => {
+    const key = `${report.id}:${format}`;
+    setBusy(key);
+    setError(null);
+    try {
+      await api.downloadReport(report.id, format, report.title);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "The download failed. Try again.");
+    } finally {
+      setBusy(null);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -46,9 +61,15 @@ export default function ReportsPage() {
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   {r.formats.map((f) => (
-                    <a key={f} href={api.reportDownloadUrl(r.id, f)} className="btn-ghost px-3 py-1.5 text-xs" target="_blank" rel="noreferrer">
-                      <Download className="h-3.5 w-3.5" /> {f.toUpperCase()}
-                    </a>
+                    <button
+                      key={f}
+                      type="button"
+                      onClick={() => download(r, f)}
+                      disabled={busy === `${r.id}:${f}`}
+                      className="btn-ghost px-3 py-1.5 text-xs disabled:opacity-60"
+                    >
+                      <Download className="h-3.5 w-3.5" /> {busy === `${r.id}:${f}` ? "Saving…" : f.toUpperCase()}
+                    </button>
                   ))}
                 </div>
               </div>
@@ -62,6 +83,8 @@ export default function ReportsPage() {
           body='Ask the analyst to "generate a report" after an analysis and it will appear here with HTML, PDF, Markdown and CSV downloads.'
         />
       )}
+
+      {error ? <p className="text-xs text-rose-300">Download failed: {error}</p> : null}
 
       <div className="glass p-5">
         <p className="label">How reports are produced</p>
