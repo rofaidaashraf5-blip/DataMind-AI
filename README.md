@@ -178,7 +178,7 @@ See [`.env.example`](.env.example). The important ones:
 | --- | --- | --- |
 | `LLM_PROVIDER` | `gemini` | `gemini` \| `openai` \| `groq` \| `local` |
 | `GEMINI_API_KEY` | — | Google AI Studio key |
-| `GEMINI_MODEL` | `gemini-2.5-flash` | Any Gemini model id |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Any Gemini model id |
 | `EMBEDDING_PROVIDER` | `auto` | Gemini embeddings if a key exists, else offline hashing |
 | `DATAMIND_DATA_DIR` | `data` | Datasets, reports, SQLite database |
 | `DATABASE_URL` | SQLite under the data dir | Point at PostgreSQL for deployment |
