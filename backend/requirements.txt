@@ -16,5 +16,6 @@ openpyxl==3.1.5
 jinja2==3.1.4
 reportlab==4.2.5
 tenacity==9.0.0
+langgraph==1.2.25
 pytest==8.3.4
 pytest-asyncio==0.25.0
